@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Earth-Sun-Moon 3D Visualization</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="c"></canvas>
+
+    <!-- Top bar: time + status -->
+    <header id="topbar">
+      <div class="brand">
+        <span class="logo">◐</span>
+        <span>Earth · Sun · Moon</span>
+      </div>
+      <div id="datetime-display">
+        <span id="date-str">—</span>
+        <span id="time-str">—</span>
+      </div>
+      <div id="status-badge" class="badge">Exploring</div>
+    </header>
+
+    <!-- Left panel: controls -->
+    <aside id="left-panel" class="panel">
+      <section class="control-section">
+        <h3>Time</h3>
+        <div class="time-row">
+          <button id="btn-play" class="icon-btn" title="Play / Pause">▶</button>
+          <button id="btn-now" class="text-btn" title="Jump to now">Now</button>
+        </div>
+        <label class="slider-label">Speed <span id="speed-val">1×</span></label>
+        <input type="range" id="time-scale" min="0" max="20" value="5" step="0.1" />
+        <div class="time-row gap">
+          <button id="btn-prev-eclipse" class="text-btn">◀ Prev Eclipse</button>
+          <button id="btn-next-eclipse" class="text-btn">Next Eclipse ▶</button>
+        </div>
+        <label class="slider-label">Jump to date</label>
+        <input type="datetime-local" id="date-picker" />
+      </section>
+
+      <section class="control-section">
+        <h3>Camera</h3>
+        <select id="camera-mode">
+          <option value="free">Free Space</option>
+          <option value="overview">System Overview</option>
+          <option value="earth">From Earth Surface</option>
+          <option value="moon">From Moon Surface</option>
+          <option value="shadow">Follow Shadow</option>
+        </select>
+        <div id="earth-loc" class="hidden">
+          <label>Latitude <input type="number" id="lat" value="28.6" step="0.1" min="-90" max="90" /></label>
+          <label>Longitude <input type="number" id="lon" value="77.2" step="0.1" min="-180" max="180" /></label>
+          <select id="city-preset">
+            <option value="">— City preset —</option>
+            <option value="28.6,77.2">New Delhi</option>
+            <option value="40.7,-74.0">New York</option>
+            <option value="51.5,-0.1">London</option>
+            <option value="35.7,139.7">Tokyo</option>
+            <option value="-33.9,151.2">Sydney</option>
+            <option value="-23.5,-46.6">São Paulo</option>
+            <option value="1.3,103.8">Singapore</option>
+            <option value="30.0,31.2">Cairo</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="control-section">
+        <h3>Visualization</h3>
+        <label class="check"><input type="checkbox" id="tog-orbits" checked /> Orbits</label>
+        <label class="check"><input type="checkbox" id="tog-ecliptic" checked /> Ecliptic plane</label>
+        <label class="check"><input type="checkbox" id="tog-moonplane" checked /> Moon orbital plane</label>
+        <label class="check"><input type="checkbox" id="tog-nodes" checked /> Nodes</label>
+        <label class="check"><input type="checkbox" id="tog-shadows" checked /> Shadow cones</label>
+        <label class="check"><input type="checkbox" id="tog-path" /> Eclipse path</label>
+        <label class="check"><input type="checkbox" id="tog-data" checked /> Data overlay</label>
+        <label class="check"><input type="checkbox" id="tog-truescale" /> True scale</label>
+      </section>
+
+      <section class="control-section">
+        <h3>Guided</h3>
+        <button class="scenario-btn" data-scenario="total-solar">Total solar eclipse</button>
+        <button class="scenario-btn" data-scenario="why-miss">Why no eclipse last month</button>
+        <button class="scenario-btn" data-scenario="lunar">Lunar eclipse</button>
+        <button class="scenario-btn" data-scenario="annular">Annular eclipse</button>
+        <button class="scenario-btn" data-scenario="season">Eclipse season</button>
+        <button class="scenario-btn" data-scenario="saros">Saros cycle (+18y)</button>
+      </section>
+    </aside>
+
+    <!-- Right panel: data + education -->
+    <aside id="right-panel" class="panel">
+      <section class="control-section">
+        <h3>Live Data</h3>
+        <div id="data-overlay" class="data-grid">
+          <div><span class="k">Sun–Earth</span><span id="d-se">—</span></div>
+          <div><span class="k">Earth–Moon</span><span id="d-em">—</span></div>
+          <div><span class="k">Moon lat</span><span id="d-mlat">—</span></div>
+          <div><span class="k">SEM angle</span><span id="d-sem">—</span></div>
+          <div><span class="k">Phase</span><span id="d-phase">—</span></div>
+          <div><span class="k">Eclipse</span><span id="d-ecl">None</span></div>
+        </div>
+      </section>
+
+      <section class="control-section" id="edu-panel">
+        <h3>Why eclipses?</h3>
+        <p id="edu-text">
+          The Moon’s orbit is tilted <strong>5.14°</strong> to Earth’s orbital plane (the ecliptic).
+          Most months the Moon passes above or below the Sun–Earth line, so its shadow misses Earth.
+          Only when New Moon (or Full Moon) happens near a <em>node</em> — where the planes cross — do we get an eclipse.
+        </p>
+        <div id="likelihood">
+          <label>Eclipse likelihood</label>
+          <div class="meter"><div id="likelihood-bar"></div></div>
+        </div>
+      </section>
+
+      <section class="control-section">
+        <h3>2D Schematic</h3>
+        <canvas id="schematic" width="280" height="160"></canvas>
+      </section>
+    </aside>
+
+    <!-- Bottom hint -->
+    <footer id="hint">
+      Drag to orbit · Scroll to zoom · Toggle planes &amp; shadows to see why the Moon’s shadow usually misses Earth
+    </footer>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
